@@ -7,10 +7,10 @@ Catalogo da superficie HTTP do `backend` (`art56_server_v3/src/router/`), observ
 | Metrica | Valor |
 |---|---|
 | routers | 34 |
-| endpoints | 193 + `GET /` (192 alcancaveis; segundo `GET /person/list` nunca roda) |
-| com `ensureAuthenticate` | 108 |
+| endpoints | 198 + `GET /` (197 alcancaveis; segundo `GET /person/list` nunca roda) |
+| com `ensureAuthenticate` | 112 |
 | com `ensurePermission` | 6 (Google Calendar) |
-| publicos | 85 + `GET /` |
+| publicos | 86 + `GET /` |
 | com upload multer (`single("file")`, memoria) | 17, sendo 12 publicos; so `contact` e `service` limitam tamanho. `POST /venue/create` e `PUT /venue/update` aceitam `file` (logo) e `favicon` (icone da aba). `POST /venue-photo/upload` e multipart `files` (1 a 20, 5 MB), autenticado |
 | routers 100% publicos | 13: text, email, token, person, clause, payment, contact, contract, question, document, schedule, seasonalFee, emailConfig |
 
@@ -91,6 +91,7 @@ Legenda: **PUB** = sem auth; `auth` = `ensureAuthenticate`; `auth+P` = auth + `e
 | POST | `/userVenuePermission/create` | auth | create |
 | PUT | `/userVenuePermission/update` | auth | update |
 | DELETE | `/userVenuePermission/delete/:id?` | auth | delete |
+
 ### Dashboard de Administrador Geral
 
 Estas rotas foram adicionadas localmente em 2026-12-01 e ainda não entram nos totais do levantamento acima. Todas exigem JWT e concessão global ativa.
@@ -100,7 +101,6 @@ Estas rotas foram adicionadas localmente em 2026-12-01 e ainda não entram nos t
 | GET | `/admin/access` | Verifica a capacidade de abrir o dashboard |
 | GET | `/admin/venues` | Consulta espaços, com busca e paginação na query string |
 | POST | `/admin/users/search` | Consulta usuários, com busca e paginação no corpo JSON |
-
 
 
 ## Organizacao, proprietarios e contratos
@@ -147,6 +147,7 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | GET | `/venue/trafficCount?:venueId/:year?/:approved?` | auth | trafficCount (origem e categorias) |
 | GET | `/venue/analysisByMonth?:venueId/:year?/:approved?` | auth | analysisByMonth (`average=true` opcional) |
 | GET | `/venue/analytics/:venueId` | auth | getVenueAnalytics (KPIs da visao geral) |
+| GET | `/venue/analytics/:venueId/weekday-pricing` | auth + `VIEW_VENUE_INFO` e `VIEW_VENUE_PRICES` da casa | Card de Metas/Precos. Sem query, agrega todo o historico (`selectedPeriod: null`). `year` e `month` juntos preservam o recorte legado. A janela da sugestao e independente |
 | GET | `/venue/reports/occupancy?venueId&year&month?` | auth + `VIEW_VENUE_ANALYSIS` (use case) | ocupacao da agenda: 84 celulas dia x faixa de 2 h, minutos por grupo |
 | GET | `/venue/reports/lead-time?venueId&year&eventCategory?` | auth + `VIEW_VENUE_ANALYSIS` (use case) | antecedencia dos pedidos: mediana e faixas 0–7/8–30/31–90/90+ |
 | GET | `/venue/reports/service-adherence?venueId&year&eventCategory?` | auth + `VIEW_VENUE_ANALYSIS` (use case) | aderencia dos servicos adicionais nas aprovadas |
@@ -156,11 +157,19 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | GET | `/venue/getById?:venueId?/:userId?` | PUB | getVenueById (formularios publicos); sem `userId` a chave e nome ou UUID; com `userId` so o id; `ownerVenue` so com `ownerId` e `venueId`, sem o objeto `owner` |
 | GET | `/venue/getWebData/:venueId?` | PUB | getWebData (site) |
 | GET | `/venue/presentation/:venueId` | PUB (+ user opcional) | getVenuePresentation (casa, fotos da proposta, caracteristicas, servicos sem preco, preco do modelo ativo, `links` visiveis com kind, label e href); a chave e nome ou UUID; `canReorder` e `catalog` so com `EDIT_VENUE_SITE`; colunas de rede podem continuar no JSON |
+| GET | `/venue/domain/resolve?host=` | PUB | resolveVenueDomain (200 `{ venueId, name }` so com hostname `ACTIVE`; 404 sem outra casa) |
+| GET | `/venue/domain/:venueId` | auth + membro | getVenueDomain (hostname, estado e desafio DNS; sem token) |
+| PUT | `/venue/domain/:venueId` | auth + `EDIT_VENUE_INFO` | saveVenueDomain (`{ hostname }`; 400, 403 ou 409; grava `PENDING`) |
+| POST | `/venue/domain/:venueId/verify` | auth + `EDIT_VENUE_INFO` | verifyVenueDomain (so `ACTIVE` com verificacao verdadeira) |
+| DELETE | `/venue/domain/:venueId` | auth + `EDIT_VENUE_INFO` | deleteVenueDomain (tira o ativo, ou o pendente se nao houver ativo) |
 | GET | `/venue/links/:venueId` | PUB (+ user opcional) | getVenueLinks (logo, slogan, cores e os links visiveis com destino); rede nao criada nao entra; cada item traz `subtitle` fixo do tipo; `canReorder` so com `EDIT_VENUE_SITE`; `usedKinds` so com `canReorder`, inclusive o link oculto; link oculto nao entra; coluna verde de site, Instagram, Facebook ou TikTok sem linha vira linha visivel (insert idempotente, sem escrever as quatro colunas) |
 | PUT | `/venue/links/:venueId/order` | auth + `EDIT_VENUE_SITE` | orderVenueLinks (`{ kinds }` exatamente os botoes mostrados; oculto fica no intervalo) |
 | PUT | `/venue/links/:venueId/hide` | auth + `EDIT_VENUE_SITE` | hideVenueLink (`{ kind }` so marca `visible` falso; a linha fica) |
 | PUT | `/venue/links/:venueId/visible` | auth + `EDIT_VENUE_SITE` | setVenueLinkVisible (`{ kind, visible }` grava o valor pedido; o mesmo valor nao grava; nao escreve as quatro colunas) |
 | PUT | `/venue/links/:venueId/create` | auth + `EDIT_VENUE_SITE` | createVenueLink (`{ kind, url?, visible? }`; rede colada grava o `visible` recebido, default visivel; so com URL verde; rede do sistema sem destino responde 400 e nao grava; tipo repetido, inclusive oculto, responde 400) |
+| POST | `/venue/links/:venueId/view` | PUB | beacon de abertura (`text/plain` ou JSON `{ surface: LINKS\|FORM, visitorKey? }`); 204 aceito, 400 payload, 404 espaco, 429 por origem; FORM ignora a chave; so o hash SHA-256 fica no banco |
+| GET | `/venue/links/:venueId/go/:kind` | PUB | conta o clique do card visivel e responde 302 `Cache-Control: no-store` para o mesmo href da lista; 404 se o destino nao esta publicado; se so a gravacao falha, redireciona mesmo assim |
+| GET | `/venue/links/:venueId/stats?month=YYYY-MM` | auth + `VIEW_VENUE_SITES` | mes em `America/Sao_Paulo`; `linksOpens`, `linksPeople`, `clicksByKind`, `formOpens`, `proposalsCreated`, `formRate` (razao ou null) e `dataSince` na janela parcial; sem cache compartilhado |
 | PUT | `/venue/presentation/:venueId/image-order` | auth | reorderVenueImages |
 | PUT | `/venue/presentation/:venueId/image-choice` | auth | chooseVenueImage |
 | PUT | `/venue/update` | auth, up | updateVenue (logo em `file`, icone da aba em `favicon`, cores, tour, slogan); ignora `url`, `instagramUrl`, `facebookUrl` e `tiktokUrl`; WhatsApp e tour com valor criam a linha desligada, e vazios apagam a linha |
@@ -231,7 +240,7 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | PUT | `/proposal/updatePerPerson` | auth | updateProposalPerPerson |
 | PUT | `/proposal/updatePerDay` | auth | updateProposalPerDay |
 | PUT | `/proposal/updatePersonalInfo` | PUB | updateProposalPersonalInfo (contrato PF/PJ) |
-| GET | `/proposal/list?:venueId?/:name?/:month?/:year?/:approved?` | auth | listProposal (paginado 10, `summary=true`; `whatsapp` opcional filtra por trecho do numero gravado com mascara, junto com `completeClientName`) |
+| GET | `/proposal/list?:venueId?/:name?/:month?/:year?/:approved?` | auth | listProposal (paginado 10, `summary=true`; `whatsapp` opcional; cada linha traz `createdAt`; `createdWithinDays` 7, 15, 30 ou 60 corta a idade na lista e nos KPIs; `maxAmount` corta a lista, o total e a conversao e nao entra no Valor no mes) |
 | DELETE | `/proposal/delete/:proposalId` | auth | deleteProposal |
 | POST | `/dateEvent/createSameDay` | auth | createDate (aprova proposta; sync Google) |
 | POST | `/dateEvent/createOvernigth` | auth | createOvernightDate (grafia do backend) |
@@ -326,7 +335,7 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 - conteudo: `/text`, `/question`, `/schedule` inteiros;
 - auth sem rate limit: register, authenticate, forgot/reset, refresh.
 
-Os publicos intencionais de proposta (`presentation/*`, `indications` GET, criacao) dependem de o `proposalId` (UUID) ser dificil de adivinhar. `GET /venue/presentation/:venueId` e `GET /venue/getById` sem `userId` tambem aceitam o nome unico do espaco; com `userId`, `getById` continua so pelo id. Qualquer mudanca nesta lista usa a lib `security` e testes 401/403/ownership.
+`GET /venue/domain/resolve` e publico de proposito e so devolve a casa do hostname `ACTIVE`. Os publicos intencionais de proposta (`presentation/*`, `indications` GET, criacao) dependem de o `proposalId` (UUID) ser dificil de adivinhar. `GET /venue/presentation/:venueId` e `GET /venue/getById` sem `userId` tambem aceitam o nome unico do espaco; com `userId`, `getById` continua so pelo id. Qualquer mudanca nesta lista usa a lib `security` e testes 401/403/ownership.
 
 ## Chamadas do frontend sem rota no backend
 

@@ -878,17 +878,19 @@ backend: art56_server_v3/src/router/proposal.ts, art56_server_v3/src/use-cases/p
 - `email`, `month` (1–12), `year`, `day` (1–31; exige `month`)
 - `approved`: ausente = Aberto e Fechado; `true` = só Fechado; `false` = só Aberto
 - `minAmount`: número ≥ 0. Ausente ou vazio não filtra. Presente exige `totalAmount` maior ou igual, na lista inteira e no total. Não numérico ou negativo responde 400
+- `maxAmount`: número ≥ 0. Ausente ou vazio não filtra. Presente exige `totalAmount` menor ou igual, na lista inteira, no total e na conversão. Não entra em `monthAmount`, `daily.amount` nem `amountMax`. Não numérico ou negativo responde 400. 0 é válido. Se `minAmount` e `maxAmount` vierem juntos e o mínimo for maior que o máximo, a resposta é a lista vazia, sem consultar as propostas
+- `createdWithinDays`: ausente ou vazio não filtra. Presente só aceita 7, 15, 30 ou 60; outro valor responde 400. Exige `createdAt` maior ou igual a agora menos N dias de 24 horas, na lista inteira, no total, na conversão, no `monthAmount` e no `amountMax`
 - `page`: inteiro ≥ 1. Ausente = lista inteira, sem `pagination`
-- `sortBy`: `startDate` (padrão), `totalAmount` ou `status`
+- `sortBy`: `startDate` (padrão), `totalAmount`, `status` ou `createdAt`
 - `sortDir`: `asc` (padrão) ou `desc`. Empate desempata por `id`
 - `pageSize` enviado pelo cliente é ignorado; o servidor usa 10
-- `summary=true` exige `page` e devolve os KPIs. `total` e `conversionRate` (inteiro; 0 se não houver linha) seguem o filtro inteiro, inclusive busca, status e `minAmount`, não a página. `monthAmount` e `daily.amount` somam `totalAmount` só dos aprovados na janela de mês ou dia, e ignoram busca, status e `minAmount`. `amountMax` é o maior `totalAmount` dessa mesma janela, também ignorando esses filtros; 0 se não houver linha. `daily` traz um ponto por dia da janela, com zero nos dias vazios. `change.total`, `change.monthAmount` e `change.conversionRate` comparam cada número com a mesma janela um ano antes: o inteiro de `Math.round(((atual - anterior) / anterior) * 100)`, ou `null` quando o anterior é 0. A janela anterior repete mês e, se houver, o dia. Total e conversão repetem busca, status e `minAmount`; `monthAmount` repete só os aprovados. Sem mês, com dia inválido ou com 29 de fevereiro sem par, os três campos são `null` e não há segunda leitura
+- `summary=true` exige `page` e devolve os KPIs. `total` e `conversionRate` (inteiro; 0 se não houver linha) seguem o filtro inteiro, inclusive busca, status, `minAmount`, `maxAmount` e `createdWithinDays`, não a página. `monthAmount` e `daily.amount` somam `totalAmount` só dos aprovados na janela de mês ou dia, acompanham `createdWithinDays` e ignoram busca, status, `minAmount` e `maxAmount`. `amountMax` é o maior `totalAmount` dessa mesma janela, com a mesma regra; 0 se não houver linha. `daily` traz um ponto por dia da janela, com zero nos dias vazios. `change.total`, `change.monthAmount` e `change.conversionRate` comparam cada número com a mesma janela um ano antes: o inteiro de `Math.round(((atual - anterior) / anterior) * 100)`, ou `null` quando o anterior é 0. A janela anterior repete mês e, se houver, o dia. Total e conversão repetem busca, status, `minAmount` e `maxAmount`; `monthAmount` repete só os aprovados. Com `createdWithinDays`, a idade atual é agora menos N dias, sem teto, e a comparação anual usa essa mesma duração terminando um ano antes (`createdAt` maior ou igual a esse instante menos N dias e menor que esse instante). Sem mês, com dia inválido ou com 29 de fevereiro sem par, os três campos são `null` e não há segunda leitura
 
 A data do evento é filtrada em wall-clock (componentes UTC). Dia inexistente no mês devolve lista vazia.
 
 **Response (Success):**  
 status: 200  
-Cada item traz `approved` e `status` (`ABERTO` ou `FECHADO`).  
+Cada item traz `approved`, `status` (`ABERTO` ou `FECHADO`) e `createdAt`.  
 Com `page`: `pagination` `{ page, pageSize: 10, total, totalPages }`. `count` é o tamanho da página.
 
 **Arquivos de referência:**  

@@ -67,7 +67,8 @@ Fatos e excecoes locais; desejos futuros nao sao decisao.
 - estados oficiais de Proposal;
 - SLO, RPO e RTO;
 - CI/CD e gates obrigatorios;
-- permissoes de agentes no PlanetScale e branch de staging (`DR-07`).
+- permissoes de agentes no PlanetScale e branch de staging (`DR-07`);
+- alcance, ativacao e o hostname `www.ar756.com` do dominio proprio por espaco (`DR-08`, `DR-09`, `DR-10`).
 
 ## Atualizacao
 

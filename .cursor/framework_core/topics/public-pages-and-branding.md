@@ -68,5 +68,5 @@ Envio volta ao passo com erro; sucesso abre `/espaco/{casa}/orcamento/{rotulo}-{
 ## Riscos
 
 - endpoints usados por estas paginas sao publicos e baseados em ID (ver `project/api-endpoints.md`);
-- `PUBLIC_ROUTES` do Axios nao cobre `links`, `indications`, `partner-form`, `crew-form` e usa `worker-list` em vez de `staff-list`;
-- links copiados usam o dominio fixo `event-hub-dashboard.vercel.app`.
+- `PUBLIC_ROUTES` cobre `/espaco/:id/links`, `/venue/:id/links` e `/links`; ainda nao cobre `indications`, `partner-form` e `crew-form`, e usa `worker-list` em vez de `staff-list`;
+- Com hostname `PENDING` ou `ACTIVE`, os links publicos nascem em `https://{host}/{caminho}` e a aba geral lista o redirect para `event-hub-dashboard.vercel.app/espaco/{nome}/...`. Sem hostname, a URL continua nesse host padrao. O EventHub nao anexa o dominio; a home do site fica no provedor do espaco.
