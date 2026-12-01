@@ -20,6 +20,7 @@ Legenda: **PUB** = sem auth; `auth` = `ensureAuthenticate`; `auth+P` = auth + `e
 
 | Prefixo | Arquivo | Auth no router inteiro |
 |---|---|---|
+| `/admin` | `admin.ts` | sim, com concessão global |
 | `/auth` | `auth.ts` | nao |
 | `/token` | `token.ts` | nao |
 | `/user` | `user.ts` | sim |
@@ -90,6 +91,17 @@ Legenda: **PUB** = sem auth; `auth` = `ensureAuthenticate`; `auth+P` = auth + `e
 | POST | `/userVenuePermission/create` | auth | create |
 | PUT | `/userVenuePermission/update` | auth | update |
 | DELETE | `/userVenuePermission/delete/:id?` | auth | delete |
+### Dashboard de Administrador Geral
+
+Estas rotas foram adicionadas localmente em 2026-12-01 e ainda não entram nos totais do levantamento acima. Todas exigem JWT e concessão global ativa.
+
+| Método | Caminho | Uso |
+|---|---|---|
+| GET | `/admin/access` | Verifica a capacidade de abrir o dashboard |
+| GET | `/admin/venues` | Consulta espaços, com busca e paginação na query string |
+| POST | `/admin/users/search` | Consulta usuários, com busca e paginação no corpo JSON |
+
+
 
 ## Organizacao, proprietarios e contratos
 

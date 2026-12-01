@@ -14,6 +14,9 @@
 
 As decisoes observadas D-01 a D-09 estao em `../project/project-decisions.md`. Elas descrevem estado real, nao aprovacao retroativa de alternativas.
 
+
+- Dashboard administrativo: [ADR 0002](../project/adrs/0002-acesso-global-admin-dashboard.md) registra concessão explícita por usuário, implementada localmente. A ativação no ambiente depende de revisão e operação autorizada.
+
 ## Decisoes adiadas ou canceladas
 
 Nenhuma decisao formalizada como adiada ou cancelada neste bootstrap.

@@ -12,6 +12,7 @@ Visao unica dos artefatos do framework. O backlog historico continua em `docs/es
 
 | Artefato | Tipo | Origem | Proximo passo |
 |---|---|---|---|
+| [Dashboard de Administrador Geral](specs/2026-12-01-admin-dashboard/00-overview.md) | spec | [documentação do MVP](../../docs/admin-dashboard/README.md) | Implementação local. Migração #57 aplicada na main. Verificação integrada e revisão de entrega pendentes |
 | [Visual da aba Redes e da pagina publica de links](specs/2026-11-21-visual-redes-e-link-tree/00-overview.md) | spec | [task-request](task-requests/visual-redes-e-link-tree-request.md) | revisar entrega (`fw:review`); `T-01` e `T-02` no codigo; vitest 14; build ok; browser da pagina publica nao carregou os links |
 | [Visual da pagina publica de links do espaco](task-requests/visual-pagina-links-espaco-request.md) | task-request | chat: em `/espaco/AR756/links` o nome repete embaixo do logo e as pilulas escuras somem no fundo | revisar entrega (`fw:review`); vitest 4; em localhost o topo e logo e slogan, os botoes sao claros com icone e Apresentacao abre a pagina publica |
 | [Preenchimento de endereco por CEP](specs/2026-11-20-preenchimento-endereco-por-cep/00-overview.md) | spec | [task-request](task-requests/preenchimento-endereco-por-cep-request.md) | revisar entrega (`fw:review`); `T-01` a `T-05` no codigo; vitest 26; browser parado no login |
