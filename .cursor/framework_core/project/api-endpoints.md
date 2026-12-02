@@ -283,10 +283,16 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 
 ### Desconto em %
 
-- corpos com `discountPercent?: number` (0..100, ate 2 casas; omitido vale 0): `POST /proposal/createPerPerson` e `PUT /proposal/updatePerPerson` (`data`); por dia, `/quote` e rotas publicas nao tem o campo;
+- corpos com `discountPercent?: number` (0..100, ate 2 casas; omitido vale 0): `POST /proposal/createPerPerson` e `PUT /proposal/updatePerPerson` (`data`, inclusive edição de pernoite por intervalo); `/proposal/updatePerDay`, `/quote` e rotas públicas não têm o campo;
 - % maior que zero exige token e `VIEW_VENUE_PROPOSALS` ou `EDIT_VENUE_INFO` no Venue: sem token 401, sem permissao 403 ("Você não tem permissão para dar desconto neste espaço."); fora do limite 400 ("Informe um desconto de 0 a 100%, com até duas casas decimais."); espaco sem preco de catalogo 400; na edicao vale o Venue gravado;
 - a proposta devolvida ganha `discountPercent` e `discountAmount`; `totalAmount` e o liquido;
 - `PUT /proposal/presentation/:proposalId/services` e `PUT /proposal/presentation/:proposalId/recalculate` ignoram `discountPercent` no corpo e devolvem `discountPercent` e `discountAmount` em `data` (0 quando o cliente mudou algo).
+
+### Intervalo na edição de pernoite
+
+- `POST /proposal/quote` recebe o período no corpo e `PUT /proposal/updatePerPerson` recebe o período em `data`. Ambos aceitam `date` no fluxo de uma data ou `startDay` e `endDay` em `YYYY-MM-DD` no fluxo de pernoite. Os dois formatos recebem `startHour` e `endHour`. O intervalo explícito exige horas em `HH:mm`, datas válidas e checkout posterior ao check-in.
+- O update do intervalo exige `EDIT_VENUE_PROPOSALS` no espaço vinculado à proposta e rejeita um `venueId` divergente do espaço gravado. Para a prévia por intervalo também é aceita a permissão de edição, além das permissões atuais de cotação.
+- Prévia e update usam as mesmas datas wall-clock para a duração e as noites e preservam as regras de desconto e total manual da edição. A atualização grava `startDate` e `endDate` e protege pernoites existentes de perder o checkout por uma chamada legada de data única.
 
 ## Site e conteudo
 
