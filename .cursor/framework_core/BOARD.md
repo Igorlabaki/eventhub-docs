@@ -12,6 +12,7 @@ Visao unica dos artefatos do framework. O backlog historico continua em `docs/es
 
 | Artefato | Tipo | Origem | Proximo passo |
 |---|---|---|---|
+| [Compartilhar orçamento, apresentação e Linktree](task-requests/compartilhar-paginas-publicas-request.md) | task-request | chat | implementação local e 590 testes verdes. Pendente conferir compartilhamento e cópia em navegador móvel e desktop |
 | [Editar check-in e checkout de orçamentos de pernoite](specs/2026-12-02-editar-datas-orcamento-pernoite/00-overview.md) | spec | [task-request](task-requests/editar-datas-orcamento-pernoite-request.md) | T-01 a T-03 verificadas localmente; API f79e72ca e painel 09b0895 na main; revisão de entrega (`fw:review`) |
 | [Dashboard de Administrador Geral](specs/2026-12-01-admin-dashboard/00-overview.md) | spec | [documentação do MVP](../../docs/admin-dashboard/README.md) | Implementação local. Migração #57 aplicada na main. Verificação integrada e revisão de entrega pendentes |
 | [Coluna de criacao e faixa de valor na lista de orcamentos](specs/2026-11-30-criacao-e-faixa-de-valor-orcamentos/00-overview.md) | spec | [task-request](task-requests/coluna-criacao-e-faixa-valor-orcamentos-request.md) | `T-01` e `T-02` no codigo; vitest back 23 e front 5+5; browser parado no login |
