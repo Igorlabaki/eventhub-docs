@@ -34,9 +34,10 @@ Imagem, texto bruto e posições ficam em memória temporária no navegador. A r
 | 30 pessoas | Sugerir 30 e validar no formulário |
 | Confraternização | Sugerir a categoria Empresarial / confraternização quando o tipo for Evento |
 | Telefone no cabeçalho individual | Sugerir WhatsApp se a leitura for inequívoca |
-| Nome e canal pelo qual conheceu o espaço | Preenchimento manual quando ausentes; opções da mensagem padrão não são respostas |
+| Nome e canal pelo qual conheceu o espaço | Sugerir nome rotulado ou nome contextual para conferência. Reconhecer origem respondida na linha seguinte e ignorar opções do questionário. |
+| Duas datas informadas | Mostrar as duas, pedir ano se necessário e aplicar os demais campos enquanto a data aguarda escolha. |
 
-O print enviado é evidência do fluxo. A nova documentação usa exemplos sem telefone real.
+A [spec de sugestões editáveis](../specs/2026-12-02-orcamento-print-sugestoes-editaveis/00-overview.md) registra a evolução para respostas livres e rotuladas. As imagens e o texto bruto ficam no navegador.
 
 ## Fases de entrega
 
