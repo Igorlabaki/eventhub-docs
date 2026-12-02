@@ -93,7 +93,7 @@ Alta, pois o fluxo de contato fica bloqueado no celular.
 - faixa: `B`
 - candidato a spec: `nao`
 - execucao recomendada: `normal`
-- status: correção publicada na main do frontend no commit `2eba9ae`. Build, lint dos arquivos alterados e 581 testes passaram. Validação no navegador dispensada pelo solicitante.
+- status: entregue na main do frontend em `e114074`. A ligação da ação foi movida para o menu do orçamento e o modal aguarda o fechamento da sidebar. Em Edge com toque emulado a 390 px, os dois modais abriram, o contato reabriu e o link do WhatsApp recebeu o destinatário fictício e o texto editado.
 - proximo passo: `review`
 - entrada publica recomendada: `fw:run`
 - derivacao repo-local: `nao se aplica` (um repo)
