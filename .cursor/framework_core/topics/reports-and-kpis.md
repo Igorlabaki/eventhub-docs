@@ -41,7 +41,7 @@ Paineis de numeros do venue, observados em 2026-11-10. Backend em `venue-in-pris
 ## Notificacoes (`/venue/:id/notifications`)
 
 - endpoints: `GET /notification/list/:venueId?page&summary&q&type&isRead`, `PATCH read-all/:venueId`, `PATCH read-by-proposal/:proposalId` (chamado ao abrir `/proposal/:id`);
-- KPIs: nao lidas, ultimos 7 dias, ultimos 30 dias, orcamentos novos, com variacao sobre o periodo anterior;
+- KPIs: nao lidas, ultimos 7 dias, ultimos 30 dias, orcamentos hoje (notificacao `PROPOSAL` do dia civil em America/Sao_Paulo, variacao contra ontem); 7 e 30 dias seguem janela rolante;
 - notificacao e criada no banco ao criar orcamento; nao ha push.
 
 ## Metas e precos (`/venue/:id/goals`)

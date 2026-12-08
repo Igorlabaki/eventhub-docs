@@ -132,6 +132,7 @@ Visao unica dos artefatos do framework. O backlog historico continua em `docs/es
 
 | Artefato | Tipo | Faixa | Origem | Proximo passo |
 |---|---|---|---|---|
+| [Trocar o KPI Orçamentos novos por Orçamentos hoje na lista de notificacoes](task-requests/kpi-orcamentos-hoje-notificacoes-request.md) | task-request | B | chat: na lista de Notificacoes, tirar `Orçamentos novos` (264, +2%) e colocar orcamentos de hoje | revisar entrega (`fw:review`); vitest back 17 e front 4; browser pendente; publicar a API antes do frontend |
 | [Sugestões editáveis na importação de prints do WhatsApp](specs/2026-12-02-orcamento-print-sugestoes-editaveis/00-overview.md) | spec | — | [task-request](task-requests/sugestoes-editaveis-print-whatsapp-request.md) | Frontend 1dd0669 na main. T-03 com OCR dos dois anexos e testes das duas modalidades. Conferência no painel autenticado pendente |
 | [Modais do orçamento fecham ao selecionar ação na sidebar mobile](task-requests/modais-orcamento-sidebar-mobile-request.md) | task-request | B | chat: contato fecha imediatamente no celular | revisar entrega (`fw:review`); frontend `e114074` na main; dois modais e link do WhatsApp verificados com toque emulado no Edge |
 | [QR code do formulario de orcamento ao lado de copiar o link](task-requests/qrcode-formulario-orcamento-request.md) | task-request | A | chat: dividir o espaco de "Copiar link do formulario de orcamento" para caber o botao de QR code; o modal igual ao da pagina do link tree | revisar entrega (`fw:review`); vitest 1 em BudgetFormShareActions; browser parado no login |
