@@ -2,7 +2,41 @@
 
 Catalogo da superficie HTTP do `backend` (`art56_server_v3/src/router/`), observado em 2026-11-10. Estado atual, nao alvo. Contratos de payload detalhados: `docs/referencias/API_CONTRACTS.md`.
 
-## Totais
+## Tarefas do espaço
+
+Implementação local de 08/12/2026. Todas as rotas em `/venues/:venueId/tasks` exigem autenticação e permissão no espaço. O servidor determina o autor pela sessão.
+
+| Método e sufixo | Contrato |
+|---|---|
+| GET / | Tarefas, vínculos autorizados, membros, eventos permitidos e data civil de São Paulo. O painel filtra e pagina localmente |
+| GET /summary | Contagem de abertas, atrasadas e até cinco próximos prazos para o painel |
+| GET /eligible-expenses | Busca por q e page a partir de zero. Até 21 itens para páginas de 20 |
+| GET /:id | Histórico e metadados dos anexos autorizados |
+| GET /:id/files/:file | Download autenticado |
+| POST / | operation (UUID) e fields com título obrigatório |
+| POST /:id/actions | operation, version e action. Edição, transições, conclusão, revisão, vínculo, desvínculo e remoção de anexo. Retorna id |
+| POST /:id/files | Multipart com file e command JSON. Até 3 MB por arquivo |
+
+Conclusão aceita answer NONE, LINKED ou REVIEW. expenseIds aponta para lançamentos existentes. expenses cria registros Expense pontuais com cents e paymentDate civil. Operação e histórico são transacionais. A listagem atual de Despesas inclui linkedToTask e, mediante permissão, task. Edição e exclusão verificam acesso pelo espaço do lançamento.
+
+## Ajustes de orçamento e opções
+
+Mudança local de 2026-12-04, pendente de homologação. A prévia `POST /proposal/quote` e os fluxos por pessoa autenticados para ajustes recebem `exemptGuestCount`, `halfGuestCount`, `extraHourCourtesyQuantity`, `extraHourPriceCents` e `negotiatedServicePrices`. `halfGuestCount` é a quantidade que paga metade do unitário da locação. `payingGuestCount` na resposta continua `convidados − isentos` e, quando a meia ou a isenção vem no corpo, a resposta também inclui `halfGuestCount`. O preço negociado em centavos pode ser limpo com `null` na hora extra. O recálculo público reaplica os ajustes elegíveis já gravados e ignora `halfGuestCount` do corpo. A resposta de `POST /proposal/quote` inclui `serviceLines: { serviceId, name, amount }[]`, com o valor líquido de cada serviço; sem serviço, o array vem vazio.
+
+| Rota | Acesso | Contrato |
+|---|---|---|
+| `GET /proposal/options/:proposalId` | auth e permissão de edição no espaço | Retorna rascunho, revisão e estado da publicação. |
+| `PATCH /proposal/options/:proposalId/general-details` | auth e permissão de edição no espaço | Atualiza os dados gerais de um orçamento com opções salvas. Aceita nome, empresa, e-mail, WhatsApp, descrição, conhecimento do espaço, categoria e origem. Retorna 204. |
+| `PUT /proposal/options/:proposalId` | auth e permissão de edição no espaço | Com `review: false`, salva rascunho parcial sem cotar. Com `review: true`, retorna prévia, pendências por opção e `reviewKey` quando todas passam. A nova publicação exige `reviewKey` correspondente, grava snapshots e devolve a credencial. |
+| `POST /proposal/options/:proposalId/confirmation-link` | auth e permissão de edição no espaço | Recebe `revision` publicada e `revoke`. Emite uma nova credencial ou revoga a anterior antes da escolha. |
+| `GET /proposal/presentation/:proposalId/options` | PUB | Retorna a versão publicada, a escolha, o modo de confirmação e a composição usada no detalhe. Inclui percentual de desconto e, quando presentes no snapshot, ID, imagem e descrição de cada serviço. O seletor não exibe preços. A credencial segue no fragmento do link individual. |
+| `POST /proposal/presentation/:proposalId/options/choose` | código da publicação | Recebe revisão, ID da opção e código. Conflito de versão retorna 409. |
+| `POST /proposal/presentation/:proposalId/options/quote` | PUB | Projeta a composição de uma opção da publicação vigente e cota mudanças sem gravar. A confirmação recebe opcionalmente os parâmetros do ajuste e a chave da composição revisada. |
+| `POST /proposal/presentation/:proposalId/options/poll` | PUB pelo link do orçamento | Cria, consulta resultados, encerra ou reabre a enquete. Recebe a revisão e, para encerrar ou reabrir, o ID da enquete. |
+| `POST /proposal/option-polls/:pollId/read` | link da enquete | Consulta a cédula e o voto do navegador. Projeta totais somente quando a enquete foi criada com preços. |
+| `POST /proposal/option-polls/:pollId/vote` | link da enquete | Registra ou troca o voto do navegador. Não altera a escolha comercial. |
+
+## Totais do inventário anterior
 
 | Metrica | Valor |
 |---|---|
@@ -144,15 +178,22 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | POST | `/venue/create` | auth, up | createVenue (concede todas as permissoes ao criador); multipart `file` (logo) e `favicon` (icone da aba) |
 | GET | `/venue/list?:organizationId?/:name?` | auth | listVenue |
 | GET | `/venue/permittedVenueList?:organizationId?/:name?/:userId?` | auth | listPermittedVenue |
-| GET | `/venue/trafficCount?:venueId/:year?/:approved?` | auth | trafficCount (origem e categorias) |
+| GET | `/venue/trafficCount?:venueId/:year?/:approved?` | auth | trafficCount (origem e categorias; cada categoria traz `count` e `amount`, soma de `totalAmount`) |
 | GET | `/venue/analysisByMonth?:venueId/:year?/:approved?` | auth | analysisByMonth (`average=true` opcional) |
 | GET | `/venue/analytics/:venueId` | auth | getVenueAnalytics (KPIs da visao geral) |
 | GET | `/venue/analytics/:venueId/weekday-pricing` | auth + `VIEW_VENUE_INFO` e `VIEW_VENUE_PRICES` da casa | Card de Metas/Precos. Sem query, agrega todo o historico (`selectedPeriod: null`). `year` e `month` juntos preservam o recorte legado. A janela da sugestao e independente |
+| GET | `/venue/:venueId/rental-categories` | auth + `VIEW_VENUE_PRICES` | Cadastro e regras por categoria, versão e vínculo com o preço atual |
+| POST, PATCH | `/venue/:venueId/rental-categories[/:categoryId]` | auth + `EDIT_VENUE_PRICES` | Criação, cópia, edição e arquivamento com escopo do espaço |
+| GET | `/venue/:venueId/rental-categories/choices` | auth + permissão de preço ou orçamento do espaço | Seleção de categoria no painel |
+| GET | `/venue/:venueId/rental-categories/public` | PUB | Categorias ativas e campos do formulário quando habilitados |
+| PUT | `/venue/:venueId/rental-categories/public` | auth + `EDIT_VENUE_PRICES` | Visibilidade das categorias no formulário público |
 | GET | `/venue/reports/occupancy?venueId&year&month?` | auth + `VIEW_VENUE_ANALYSIS` (use case) | ocupacao da agenda: 84 celulas dia x faixa de 2 h, minutos por grupo |
 | GET | `/venue/reports/lead-time?venueId&year&eventCategory?` | auth + `VIEW_VENUE_ANALYSIS` (use case) | antecedencia dos pedidos: mediana e faixas 0–7/8–30/31–90/90+ |
 | GET | `/venue/reports/service-adherence?venueId&year&eventCategory?` | auth + `VIEW_VENUE_ANALYSIS` (use case) | aderencia dos servicos adicionais nas aprovadas |
 | GET | `/venue/reports/event-profile?venueId&year` | auth + `VIEW_VENUE_ANALYSIS` (use case) | porte (faixas de convidados), categorias e uso da capacidade |
 | GET | `/venue/reports/event-origin?venueId&year` | auth + `VIEW_VENUE_ANALYSIS` (use case) | cidade, estado e bairro dos eventos aprovados do ano (`type: "EventOriginReport"`); `month` e `eventCategory` nao filtram |
+| GET | `/venue/reports/visits?venueId&year` | auth + `VIEW_VENUE_ANALYSIS` (use case) | estudo de visitas: taxa, volume, comparacao e mediana (`type: "VisitStudyReport"`); `month` e `eventCategory` nao filtram |
+| GET | `/venue/:venueId/schedule/opportunities?date&mode&cursor` | auth + `VIEW_VENUE_CALENDAR`, `VIEW_VENUE_PROPOSALS` e `VIEW_PROPOSAL_INFO` no espaço | até cinco sugestões para a data civil `YYYY-MM-DD`, `mode=exact` por padrão, consulta opcional `nearby` e `nextCursor` assinado. `availability=unavailable` para data ocupada e `409 CURSOR_EXPIRED` para reiniciar a lista. |
 | GET | `/venue/reports/ads?venueId&year` | auth + `VIEW_VENUE_ANALYSIS` (use case) | investimento em anuncios por canal: investido, orcamentos, eventos, receita, custos e retorno (`type: "AdsReport"`) |
 | GET | `/venue/getById?:venueId?/:userId?` | PUB | getVenueById (formularios publicos); sem `userId` a chave e nome ou UUID; com `userId` so o id; `ownerVenue` so com `ownerId` e `venueId`, sem o objeto `owner` |
 | GET | `/venue/getWebData/:venueId?` | PUB | getWebData (site) |
@@ -177,9 +218,15 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | PUT | `/venue/update/info` | auth | updateVenueInfo; ignora `url`, `instagramUrl`, `facebookUrl` e `tiktokUrl` |
 | DELETE | `/venue/delete/:venueId` | auth | deleteVenue |
 | POST | `/service/create` | auth, up (limite) | createService (authorizer) |
-| GET | `/service/list/:venueId?/:name?` | PUB | listService |
-| DELETE | `/service/delete/:serviceId` | auth | deleteService |
+| GET | `/service/list/:venueId?/:name?` | PUB | listService. Sem `VIEW_VENUE_SERVICES` no espaço, o item segue sem `contractedCount`. Com a permissão, cada serviço traz `contractedCount`: propostas aprovadas distintas daquele espaço que incluem o serviço, ou 0 |
+| DELETE | `/service/delete/:serviceId` | auth | Arquiva o serviço e preserva linhas do orçamento |
 | PUT | `/service/update` | auth, up (limite) | updateService |
+| POST | `/service/artwork/:venueId` | auth, up (4 MB) | Envia imagem ou PDF com permissão de edição de serviços ou de um orçamento do espaço |
+| GET | `/service/artwork/:venueId/:id` | PUB com escopo | Entrega arte pública do catálogo ou da composição publicada via query `proposal` |
+| GET | `/service/artwork/:venueId/:id/preview` | auth | Prévia de arte do mesmo espaço para editor do catálogo ou do orçamento |
+| POST | `/proposal/service-revisions/:proposalId` | auth | Publica uma revisão de serviços de orçamento aprovado com permissão de edição |
+| GET | `/proposal/presentation/:proposalId/service-revisions/:revisionId` | PUB com escopo | Compara revisão e versão anterior do orçamento |
+| POST | `/proposal/presentation/:proposalId/service-revisions/:revisionId/accept` | PUB com escopo | Aceita a revisão vigente e atualiza serviços e totais sem alterar pagamentos ou documentos |
 | POST | `/seasonalFee/create` | PUB | createSeasonalFee |
 | GET | `/seasonalFee/list/:venueId?/:title?` | PUB | listSeasonalFee |
 | DELETE | `/seasonalFee/delete/:seasonalFeeId` | PUB | deleteSeasonalFee |
@@ -223,6 +270,8 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 
 ## Proposta e operacao do evento
 
+`createPerPerson`, `createPerDay`, `quote`, `updatePerPerson` e `updatePerDay` aceitam `rentalCategoryId` opcional. Propostas por categoria armazenam `rentalPricing`. A revisão no link recebe `preview: true` para gerar a cotação com `reviewKey` e exige a chave na confirmação.
+
 | Metodo | Caminho | Auth | Handler |
 |---|---|---|---|
 | POST | `/proposal/createPerPerson` | PUB | createProposalPerPerson (formulario publico e painel) |
@@ -246,7 +295,7 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | POST | `/dateEvent/createOvernigth` | auth | createOvernightDate (grafia do backend) |
 | POST | `/dateEvent/updateSameDay` | auth | updateSameDayDateEvent |
 | POST | `/dateEvent/updateOverNight` | auth | updateOvernightDateEvent |
-| GET | `/dateEvent/list/:venueId?/:proposalId?` | auth | listDateEvent |
+| GET | `/dateEvent/list/:venueId?/:proposalId?` | auth. `includeDetails=true` exige `venueId` e `VIEW_VENUE_CALENDAR` no espaço. | A Agenda pede detalhes da proposta com `includeDetails=true`. Campos pessoais, contato para WhatsApp e disponibilidade do reagendamento seguem as permissões de proposta do espaço. |
 | DELETE | `/dateEvent/delete/:dateEventId` | auth | deleteDateEvent (desaprova proposta) |
 | POST | `/payment/create` | PUB, up | createPayment (atualiza `amountPaid`) |
 | GET | `/payment/list?:venueId?/:proposalId?` | PUB | listPayment |
@@ -268,7 +317,7 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 | DELETE | `/schedule/delete/:scheduleId` | PUB | deleteSchedule |
 | PUT | `/schedule/update` | PUB | updateSchedule |
 | GET | `/schedule/getById/:scheduleId` | PUB | getByIdSchedule |
-| GET | `/notification/list/:venueId` | PUB | listNotification (paginado, `summary`) |
+| GET | `/notification/list/:venueId` | PUB | listNotification (paginado, `summary`; item `PROPOSAL` pode trazer `dateAvailability`: `available` ou `occupied`) |
 | PATCH | `/notification/read-by-proposal/:proposalId` | auth | readNotificationsByProposal |
 | PATCH | `/notification/read-all/:venueId` | auth | readAllNotifications |
 | POST | `/email/proposal` | PUB | sendProposalEmail |
@@ -286,6 +335,7 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 - corpos com `discountPercent?: number` (0..100, ate 2 casas; omitido vale 0): `POST /proposal/createPerPerson` e `PUT /proposal/updatePerPerson` (`data`, inclusive edição de pernoite por intervalo); `/proposal/updatePerDay`, `/quote` e rotas públicas não têm o campo;
 - % maior que zero exige token e `VIEW_VENUE_PROPOSALS` ou `EDIT_VENUE_INFO` no Venue: sem token 401, sem permissao 403 ("Você não tem permissão para dar desconto neste espaço."); fora do limite 400 ("Informe um desconto de 0 a 100%, com até duas casas decimais."); espaco sem preco de catalogo 400; na edicao vale o Venue gravado;
 - a proposta devolvida ganha `discountPercent` e `discountAmount`; `totalAmount` e o liquido;
+- `PUT /proposal/presentation/:proposalId/recalculate` recebe `date`, `guestNumber`, `startHour` e `endHour` (`HH:mm` em 00 ou 30). Nao aceita `hours`.
 - `PUT /proposal/presentation/:proposalId/services` e `PUT /proposal/presentation/:proposalId/recalculate` ignoram `discountPercent` no corpo e devolvem `discountPercent` e `discountAmount` em `data` (0 quando o cliente mudou algo).
 
 ### Intervalo na edição de pernoite
@@ -343,6 +393,63 @@ Corpo de escrita de `/owner` (2026-11-11): alem dos campos de sempre, `personTyp
 
 `GET /venue/domain/resolve` e publico de proposito e so devolve a casa do hostname `ACTIVE`. Os publicos intencionais de proposta (`presentation/*`, `indications` GET, criacao) dependem de o `proposalId` (UUID) ser dificil de adivinhar. `GET /venue/presentation/:venueId` e `GET /venue/getById` sem `userId` tambem aceitam o nome unico do espaco; com `userId`, `getById` continua so pelo id. Qualquer mudanca nesta lista usa a lib `security` e testes 401/403/ownership.
 
+## Agenda financeira · fases 1, 2 e 3
+
+Rotas autenticadas em `/finance/v1`. A fase 2 acrescenta série, parcela, fornecedor e comprovante. A fase 3 acrescenta centro, rateio, plano de custo, entrega, recebimento, previsão, cancelamento e a explicação da proposta. A fase 4 acrescenta participação, vínculo, lançamento, crédito externo, ressarcimento e extrato preliminar. A fase 6 acrescenta prévia, selo, reabertura, aprovação, repasse e o extrato do titular. A fase 7 acrescenta meta mensal, leitura de indicadores e arquivo privado. Nenhuma delas é pública. O schema das fases 1 e 2 está na `main` pelo deploy request 64. As tabelas da fase 3 em diante, inclusive `fin_approval`, `fin_closing`, `fin_statement`, `fin_budget` e `fin_export`, ainda não foram aplicadas.
+
+| Rota | Acesso | Contrato |
+|---|---|---|
+| `POST /finance/v1/venues/:venueId/series` | auth e edição financeira | Cria a série com âncora, frequência e modelo. |
+| `POST /finance/v1/venues/:venueId/series/:id/generate` | auth e edição financeira | Materializa a janela, no máximo 90 dias a partir de hoje, sem repor o passado. |
+| `POST /finance/v1/venues/:venueId/series/:id/change` | auth e edição financeira | Uma ocorrência ou as futuras: pausa, retomada, fim, reajuste ou prévia. |
+| `POST /finance/v1/venues/:venueId/bills/:id/installments` | auth e edição financeira | Parcelas cuja soma fecha o principal. |
+| `POST /finance/v1/venues/:venueId/suppliers` | auth e edição financeira | Fornecedor da organização. |
+| `GET /finance/v1/venues/:venueId/suppliers/:id/history` | auth e leitura financeira | Histórico só do espaço da rota. |
+| `POST /finance/v1/venues/:venueId/evidence` | auth e edição financeira | Reserva o anexo em quarentena. |
+| `POST /finance/v1/venues/:venueId/evidence/:id/confirm` | auth e edição financeira | Confere o hash e enfileira a inspeção. |
+| `POST /finance/v1/venues/:venueId/evidence/:id/inspect` | auth e edição financeira | Aceita ou rejeita pela assinatura do arquivo. |
+| `POST /finance/v1/venues/:venueId/evidence/:id/download` | auth e leitura financeira | Emite link curto só se o anexo estiver limpo e não revogado. |
+| `POST /finance/v1/venues/:venueId/evidence/:id/revoke` | auth e edição financeira | Impede um novo link. |
+| `POST /finance/v1/venues/:venueId/centers` | auth e edição financeira | Centro do espaço. O nome não se repete entre os ativos. |
+| `POST /finance/v1/venues/:venueId/bills/:id/allocate` | auth e edição financeira | Rateia a compra. `MANUAL` exige soma exata. `EQUAL`, `RATE`, `REVENUE` e `COUNT` repartem centavos com desempate estável. Base zero pede manual. |
+| `POST /finance/v1/venues/:venueId/events/:id/plans` | auth e edição financeira | Plano de custo da proposta. O realizado soma, uma vez, a revisão vigente das compras reconhecidas. |
+| `POST /finance/v1/venues/:venueId/events/:id/recognize` | auth e edição financeira | Entrega versionada. A revisão precisa ser a anterior mais um. A primeira fica como contratado. |
+| `POST /finance/v1/venues/:venueId/events/:id/receipts` | auth e pagamento financeiro | Espelha o pagamento uma vez por origem e tipo (`RECEIPT` ou `REFUND`). Corpo diferente na mesma origem é conflito. A devolução não passa do líquido. |
+| `POST /finance/v1/venues/:venueId/events/:id/forecast` | auth e edição financeira | Vencimentos cuja soma fecha o saldo a receber. A revisão anterior permanece como marco. |
+| `POST /finance/v1/venues/:venueId/events/:id/cancel` | auth e edição financeira | Acrescenta revisão cancelada. O reconhecido vira a multa, ou zero. O contratado original permanece. |
+| `GET /finance/v1/venues/:venueId/events/:id/explain` | auth e `FIN_READ` ou `VIEW_VENUE_EXPENSES` | Visão calculada no servidor. Sem `FIN_READ`, recebido, saldo, margem e vencimentos ficam vazios e o id do pagamento não aparece. |
+| `POST /finance/v1/venues/:venueId/owners/:id/participations` | auth e configuração financeira | Versiona a vigência do titular. Fechar o segmento aberto não reescreve o trecho anterior. Início anterior ao histórico exige revisão e alcance. |
+| `POST /finance/v1/venues/:venueId/owners/:id/grants` | auth e configuração financeira | Vincula um usuário já identificado no espaço. |
+| `POST /finance/v1/venues/:venueId/owners/:id/grants/:grantId/revoke` | auth e configuração financeira | Encerra o vínculo e conserva o histórico. |
+| `POST /finance/v1/venues/:venueId/owners/:id/entries` | auth e pagamento financeiro | Aporte, retirada, reserva ou adiantamento na conta do espaço. |
+| `POST /finance/v1/venues/:venueId/owners/:id/credits` | auth e pagamento financeiro | Crédito quando o titular paga por conta externa. Sem comprovante limpo ou partição, o valor fica pendente e não entra no banco do espaço. |
+| `POST /finance/v1/venues/:venueId/owners/:id/reimburse` | auth e pagamento financeiro | Consome o crédito e grava só o ressarcimento na conta do espaço. |
+| `POST /finance/v1/venues/:venueId/owners/:id/reimburse/reverse` | auth e estorno financeiro | Desfaz o ressarcimento e o movimento, sem apagar o vínculo. |
+| `GET /finance/v1/venues/:venueId/owners/:id/statement` | auth e leitura financeira, ou o próprio titular com vínculo vigente | Extrato preliminar por rubrica. A conta vem mascarada. `userId` revogado ou de outro espaço não lê. |
+| `POST /finance/v1/venues/:venueId/tax/profiles` | auth e `FIN_TAX` | Versiona o contribuinte. A fase desligada recusa comando novo e conserva o histórico. |
+| `POST /finance/v1/venues/:venueId/tax/rules` | auth e `FIN_TAX` | Regra com vigência. `ENGINE` exige versão do motor. A regra nova não reescreve previsão já gravada. |
+| `POST /finance/v1/venues/:venueId/events/:id/tax` | auth e `FIN_TAX` | Escolha por item. Sem regra vigente fica em revisão. Exceção e `NONE` exigem motivo e evidência. Frações do mesmo item não passam de 1. |
+| `POST /finance/v1/venues/:venueId/tax/calculate` | auth e `FIN_TAX` | Nova memória quando a taxa ou a estimativa muda. A anterior continua consultável. Zero com prova permanece zero. Sem estimativa, a linha fica pendente. |
+| `POST /finance/v1/venues/:venueId/tax/assess` | auth e `FIN_TAX` | Substitui as estimativas pela apuração e reparte o bruto menos a parcela externa. Provisão pendente ou de outro espaço não entra. |
+| `POST /finance/v1/venues/:venueId/assessments/:id/guide` | auth e `FIN_TAX` | Título local só do líquido do espaço. Retenção e parcela externa não viram outra despesa. Repetir a guia é conflito. |
+| `GET /finance/v1/venues/:venueId/reports/tax` | auth e `FIN_TAX` | Fila com pagador, origem, pendência, estimado, apurado, retido e pago. Sem `FIN_TAX` a resposta não traz valores. `proposalId` limita à proposta. |
+| `POST /finance/v1/venues/:venueId/closings/preview` | auth e `FIN_CLOSE` | C37. Grava a prévia com digest, bloqueios e linhas. Mês negativo zera a distribuição. |
+| `POST /finance/v1/venues/:venueId/closings/seal` | auth e `FIN_CLOSE` | C38. Consome aprovação de outro usuário. Digest diferente do corte atual é conflito e a revisão publicada permanece. |
+| `POST /finance/v1/venues/:venueId/closings/:id/reopen` | auth e `FIN_CLOSE` | C39. Autoriza a revisão sucessora sem apagar o selo nem os repasses. |
+| `POST /finance/v1/venues/:venueId/approvals` | auth e `FIN_CLOSE` | C50. Atesta o digest por 24 h. O mesmo usuário não aprova o próprio selo, a reabertura nem o repasse. |
+| `POST /finance/v1/venues/:venueId/statements/:id/payout` | auth e `FIN_CLOSE` | C40. Só com `payoutPolicy=approved`. Não passa do direito nem do caixa e não altera o resultado. |
+| `GET /finance/v1/venues/:venueId/closings` | auth e `FIN_CLOSE`, `FIN_READ` ou `VIEW_VENUE_EXPENSES` | Revisão com resultado, banco e limite. A fase desligada ainda devolve o selo. |
+| `GET /finance/v1/venues/:venueId/owners/:id/closing` | vínculo vigente do próprio usuário | Extrato só daquele titular. Vínculo revogado não lê. |
+| `POST /finance/v1/venues/:venueId/budgets` | auth e `FIN_CONFIGURE` | C41. Nova revisão da meta do mês e da categoria. A anterior permanece. |
+| `GET /finance/v1/venues/:venueId/reports/analysis` | auth e `FIN_READ` ou `VIEW_VENUE_EXPENSES` | Indicadores do corte. Sem data ou sem denominador o centavo fica nulo. `proposalId` de outro espaço é negado. |
+| `POST /finance/v1/venues/:venueId/exports` | auth e `FIN_EXPORT` ou `FIN_CONFIGURE` | C42. Responde 202 com os mesmos totais da leitura. CSV, XLSX ou PDF. |
+| `POST /finance/v1/venues/:venueId/exports/:id/download` | auth e `FIN_EXPORT` ou `FIN_CONFIGURE` | C51. Nova autorização. Exportação revogada ou de outro espaço não baixa. |
+| `POST /finance/v1/venues/:venueId/exports/:id/revoke` | auth e `FIN_EXPORT` ou `FIN_CONFIGURE` | Impede o download seguinte e conserva o arquivo. |
+
 ## Chamadas do frontend sem rota no backend
 
 O frontend declara services para rotas inexistentes: `GET /payment/byId/:id`, `GET /document/:id`, `GET /clause/getById`, `GET /attachment/getById`, `GET /owner/getById`, `GET /service/getById`, `GET /goal/getById/:id`, `GET /seasonalFee/getById/:id`, `GET /question/byId/:id`, `GET /text/byId/:id`, `GET /image/byId/:id`, `GET /emailConfig/getById/:id`, `GET /userVenuePermission/:id`. Tambem chama `GET /person/getById/:id`, que no backend esta registrado como `PUT`. Antes de usar algum, confirmar se a tela chama de fato.
+
+## Confirmação do preço na edição · 07/12/2026
+
+PUT /proposal/updatePerPerson recebe data.priceDecision opcional com action (keep ou apply), savedCents, proposedCents e manual. A API compara os centavos com a proposta persistida e com o novo total líquido antes de gravar. Uma comparação vencida retorna 400. Sem o campo, permanece o contrato anterior. Publicar primeiro o backend. [Spec](../specs/2026-12-07-confirmar-preco-orcamento/00-overview.md).

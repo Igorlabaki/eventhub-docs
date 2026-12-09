@@ -2,6 +2,10 @@
 
 Estado atual das permissoes, observado em 2026-11-10. Desejo de autorizacao por recurso fica em spec; aqui e fato.
 
+## Tarefas do espaço
+
+Implementação local de 08/12/2026. VIEW_VENUE_TASKS permite consultar. EDIT_VENUE_TASKS inclui consulta e permite gerir tarefas. Valores e comprovantes exigem também leitura ou edição de Despesas. Criar e associar despesas exige as duas edições. O criador de novos espaços recebe os dois direitos de tarefas. Para espaços anteriores, conceder no painel ou simular a concessão seletiva com scripts/grant-venue-tasks.ts. A migração não distribui acessos automaticamente.
+
 ## Modelo
 
 - permissoes sao strings CSV em `UserVenuePermission.permissions` (por UserOrganization + Venue) e `UserOrganizationPermission.permissions` (por UserOrganization), colunas LongText;
@@ -19,6 +23,9 @@ Estado atual das permissoes, observado em 2026-11-10. Desejo de autorizacao por 
 | proposta, editar | `EDIT_PROPOSAL_INFO`, `EDIT_PROPOSAL_DATES`, `EDIT_PROPOSAL_SCHEDULE`, `EDIT_PROPOSAL_PAYMENTS`, `EDIT_PROPOSAL_DOCUMENTS`, `EDIT_PROPOSAL_ATTENDANCE_LIST`, `CONFIRM_PROPOSAL_ATTENDANCE_LIST` |
 | venue, ver | `VIEW_VENUE_INFO`, `VIEW_VENUE_SITES`, `VIEW_VENUE_PRICES`, `VIEW_VENUE_EVENTS`, `VIEW_VENUE_ANALYSIS`, `VIEW_VENUE_CALENDAR`, `VIEW_VENUE_CONTACTS`, `VIEW_VENUE_SERVICES`, `VIEW_VENUE_RULES`, `VIEW_VENUE_AMENITIES`, `VIEW_VENUE_EXPENSES`, `VIEW_VENUE_PROPOSALS`, `VIEW_VENUE_PERMISSIONS`, `VIEW_VENUE_NOTIFICATIONS`, `VIEW_VENUE_PHOTOS` |
 | venue, editar | `EDIT_VENUE_INFO`, `EDIT_VENUE_SITE`, `EDIT_VENUE_EVENTS`, `EDIT_VENUE_PRICES`, `EDIT_VENUE_CALENDAR`, `EDIT_VENUE_EXPENSES`, `EDIT_VENUE_SERVICES`, `EDIT_VENUE_RULES`, `EDIT_VENUE_AMENITIES`, `EDIT_VENUE_CONTACTS`, `EDIT_VENUE_PROPOSALS`, `EDIT_VENUE_PHOTOS` |
+| agenda financeira | `FIN_READ`, `FIN_EDIT`, `FIN_PAY`, `FIN_REVERSE`, `FIN_CONFIGURE`, `FIN_CANCEL`; quem cria o espaco recebe esses direitos junto de `VIEW/EDIT_VENUE_EXPENSES`. A agenda aceita os dois nomes. Sem backfill na `main` |
+| fila fiscal | `FIN_TAX`; quem cria o espaco passa a receber o direito. Quem ja existia nao recebe ate um backfill. Sem `FIN_TAX`, a fila e os comandos fiscais nao devolvem valor nem documento |
+| fechamento | `FIN_CLOSE`; quem cria o espaco passa a receber o direito. Quem ja existia nao recebe ate um backfill. Sem `FIN_CLOSE`, pre-via, selo, reabertura, aprovacao e repasse sao recusados. A leitura da revisao aceita `FIN_READ` ou `VIEW_VENUE_EXPENSES`. O extrato individual exige o vinculo vigente do proprio usuario |
 
 ## Permissoes de organizacao (backend)
 

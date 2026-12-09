@@ -58,6 +58,14 @@ Fatos e excecoes locais; desejos futuros nao sao decisao.
 - lacuna: sem staging, sem aprovacao obrigatoria de deploy e sem webhooks;
 - detalhe: `project/planetscale.md`.
 
+### D-10 Corte de despesas sem perda dos demais registros
+
+- estado: ativo, decidido em 2026-12-07;
+- fato: as despesas de 2025 e 2026 ficam encerradas. As 6 linhas de `expense` (soma nominal R$ 6.617,92, inclusive a publicidade de Instagram de R$ 3.500,00) nao entram na agenda nova e nao geram saldo de abertura. A primeira despesa valida e a cadastrada daqui para a frente;
+- preservacao: proposta, `amountPaid`, pagamento, comprovante, documento, proprietario, vinculo, casa, organizacao, permissao, `proposalCost` e a juncao permanecem linha a linha. No recorte de 07/12/2026: 4.824 propostas, 50 pagamentos (R$ 129.609,34), 5 proprietarios, 8 vinculos e 2 casas;
+- efeito: a Fase 01 cria a agenda ao lado, vazia. Nao altera, nao regrava e nao apaga essas tabelas. Relatorio de despesa e de publicidade le so a agenda nova;
+- lacuna: aplicar schema na `main` ainda depende de backup restaurado de prova. Regras de produto que nao sao despesa continuam em `eventhub-financial-feature/00-visao-geral/decisoes-pendentes.md`.
+
 ## Decisoes pendentes
 
 - owners e canal oficial;

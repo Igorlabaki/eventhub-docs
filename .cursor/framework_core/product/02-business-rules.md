@@ -27,7 +27,7 @@
 - hora extra no modelo por pessoa custa `base / 6` arredondado;
 - servico fixo conta 1, por pessoa conta convidados, por hora conta horas escolhidas; servico com `rpaRequired` e obrigatorio a partir de `rpaMinPeople`;
 - cortesia: no painel, quem ve ou edita orcamentos do Venue pode dar parte do servico de cortesia (horas, pessoas ou o fixo inteiro); a parte cortesia sai do valor da linha, aparece como "Cortesia" no detalhe e no link, e o cliente nao altera a cortesia pelo link;
-- desconto: no painel, quem ve ou edita orcamentos do Venue pode dar um desconto de 0 a 100% (ate 2 casas) sobre o total estimado de um orcamento por pessoa; o orcamento grava a % e o valor; detalhe e link mostram subtotal, desconto e total; se o cliente alterar servicos, data, convidados ou horas pelo link, o desconto cai (recalcular sem mudar nada mantem); por dia, permuta e total manual nao tem desconto;
+- desconto: no painel, quem ve ou edita orcamentos do Venue pode dar um desconto de 0 a 100% (ate 2 casas) sobre o total estimado de um orcamento por pessoa; o orcamento grava a % e o valor; detalhe e link mostram subtotal, desconto e total; se o cliente alterar servicos, data, convidados ou horario pelo link, o desconto cai (recalcular sem mudar nada mantem); por dia, permuta e total manual nao tem desconto;
 - permuta (`BARTER`) grava valores zerados;
 - detalhe e onde roda: `topics/pricing-and-proposal-calculation.md`.
 
@@ -35,7 +35,7 @@
 
 - Aberto/Fechado vem de `approved`; agendar DateEvent de evento, producao ou permuta aprova; apagar esse DateEvent desaprova;
 - `paid` nao e gravado por nenhum fluxo hoje; o saldo real e `totalAmount - amountPaid`;
-- o cliente so recalcula no link publico enquanto a proposta esta aberta, nao paga e de um dia so;
+- o cliente so recalcula no link publico enquanto a proposta esta aberta, nao paga e de um dia so; inicio e fim novos ficam entre a abertura e o fechamento do mesmo dia, e o par ja gravado pode ser mantido;
 - categoria do evento e obrigatoria para tipo evento e alimenta relatorios.
 
 ## Links publicos
